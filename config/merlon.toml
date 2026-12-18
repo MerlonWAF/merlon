@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Example Merlon configuration. It works as-is with deploy/docker-compose.yml.
+# Every key is validated at load; unknown keys are rejected.
+
+# monitor: decide and log, never enforce. enforce: apply decisions.
+mode = "monitor"
+
+[server]
+listen = "0.0.0.0:8080"
+# Health and metrics. Keep this port off the public network.
+admin_listen = "0.0.0.0:9090"
+threads = 2
+grace_period_secs = 5
+# Load balancers in front of Merlon. X-Forwarded-For is trusted only from these.
+# trusted_proxies = ["10.0.0.0/8"]
+
+[upstreams.app]
+url = "http://app:8080"
+
+# Required only when more than one upstream is defined.
+# default_upstream = "app"
+
+[redis]
+url = "redis://redis:6379"
+
+[tier1]
+paranoia = 1
+clear_below = 20
+hot_above = 70
+# CRS rules, fetched by scripts/fetch-crs.sh (the Docker image includes them).
+crs_dir = "crs/rules"
+body_inspect_limit = 1048576
+sig_timeout_ms = 50
+sig_workers = 8
+
+# The t1Risk formula. Bump `version` when you change a number.
+[tier1.weights]
+version = "v1"
+crs_per_point = 6
+crs_cap = 60
+
+[tier1.rate]
+soft_per_min = 120
+hard_per_min = 600
+
+# Files of IPs / CIDR prefixes, one per line. All optional.
+# [tier1.reputation]
+# blocklist = "/etc/merlon/blocklist.txt"
+# tor_exits = "/etc/merlon/tor-exits.txt"
+# cloud_ranges = "/etc/merlon/cloud-ranges.txt"
+# reload_secs = 900
+
+# Decision tables. One profile file per route profile, each naming a JDM table.
+# Edits to this file, the profiles and the tables are picked up while running (every
+# watch_secs, or on SIGHUP). An invalid change is rejected and the old one stays active.
+[policy]
+profiles_dir = "config/profiles"
+policies_dir = "config/policies"
+# Let model scores alone produce `block`. Off: a model-only block becomes a challenge.
+allow_model_block = false
+retry_after_secs = 60
+watch_secs = 5
+workers = 2
+# How `challenge` reaches the client. "status": 401 with a Merlon-Challenge header for
+# your app to act on. "redirect": 302 to `url`, with ?ref=<request id> appended. "pow":
+# Merlon's own proof-of-work check (ADR 0028); a client that solves it gets a signed pass
+# cookie and isn't challenged again until it expires.
+[policy.challenge]
+kind = "status"
+# kind = "redirect"
+# url = "https://auth.example.com/verify"
+# kind = "pow"
+# difficulty = 16        # leading zero bits; each +1 doubles the work (16: ~0.2 s desktop, 1-2 s phone)
+# pass_secs = 1800       # how long a pass lasts
+# secret_file = "/etc/merlon/challenge.key"   # at least 32 bytes, e.g. `openssl rand -hex 32`
+# previous_secret_file = "/etc/merlon/challenge-previous.key"   # during key rotation
+# secure_cookie = true   # turn off only for local testing over plain HTTP
+# Harder puzzles for riskier requests. A request's risk (0-100) is the higher of its Tier 1
+# risk and, when Tier 2 answered and isn't in shadow, p(malicious) x 100. Each step applies
+# from its `risk` up; below the first step `difficulty` applies. Keep these after the keys
+# above (TOML tables end the section). Without steps every client gets `difficulty`.
+# [[policy.challenge.harder]]
+# risk = 70
+# difficulty = 18        # ~0.8 s desktop
+# [[policy.challenge.harder]]
+# risk = 90
+# difficulty = 20        # ~3 s desktop, much longer on old phones
+
+[events]
+sinks = ["stdout", "redis"]   # stdout | file | redis
+queue = 8192
+# Attach the masked model state to events that reached Tier 2, for the review UI (section 7).
+# Off by default: masked, but still sensitive to retain.
+# include_context = true
+
+# Tier 2: the ML judge for requests Tier 1 can't settle. Off until a judge is running.
+[judge]
+enabled = false
+# Shadow: call Tier 2 and log its answers, but don't let them change any decision.
+shadow = true
+default_backend = "remote"       # onnx | remote | stub
+deadline_ms = 25
+# Tokens the model reads (its card.json max_len). Sets how much request text goes into the
+# model state; a model that reads fewer is refused at load (ADR 0020). Change together with a retrain.
+max_tokens = 1024
+registry = "models/current"
+# calibration = "models/current/calibration.json"
+
+# In-process ONNX model (backend "onnx"). The model, tokenizer, calibration and card are read
+# from `registry`; a new version dropped there is picked up within `watch_secs`, no restart.
+# Needs the ONNX Runtime shared library (and CUDA 13 + cuDNN 9 libraries for provider "cuda").
+# [judge.onnx]
+# provider = "cuda"                      # cpu | cuda
+# device_id = 0
+# library = "/opt/onnxruntime/lib/libonnxruntime.so"   # default: $ORT_DYLIB_PATH
+# workers = 1
+# queue = 64
+# warmup = 5
+# watch_secs = 15
+
+[judge.remote]
+url = "http://judge:8000"
+# https with mutual TLS:
+# ca = "/etc/merlon/judge-ca.pem"
+# client_identity = "/etc/merlon/client.pem"   # certificate followed by its key
+
+# Caps on Tier 2 calls. Over the cap, the lowest-risk grey traffic is shed first.
+[judge.quota]
+global_per_min = 6000
+per_key_per_min = 60
+
+# Route patterns: an exact path, or a prefix ending in "/*".
+# Exact matches win, then the longest prefix.
+[routes."/api/login"]
+profile = "login"
+sensitive = true
+failure_mode = "challenge"
+
+[routes."/admin/*"]
+profile = "admin"
+sensitive = true
+failure_mode = "challenge"
+# Canary: with `judge.shadow = true`, let the policy act on Tier 2 answers (P2 to P5) on this
+# route only. Without it the route follows `judge.shadow`.
+# judge = "live"

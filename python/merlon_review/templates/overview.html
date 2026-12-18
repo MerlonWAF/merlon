@@ -1,0 +1,90 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block body %}
+{% macro bars(data, kind="") %}
+{% set top = (data.values() | list | max) if data else 1 %}
+<ul class="bars">
+{% for k, v in data.items() | sort(attribute="1", reverse=true) %}
+  <li><span class="bar-label">{% if kind == "pill" %}<span class="pill {{ k }}">{{ k }}</span>{% else %}{{ k | replace("_", " ") }}{% endif %}</span>
+  <span class="bar-track"><span class="bar-fill{% if kind == "pill" %} {{ k }}{% endif %}" style="width:{{ (v * 100 / top) | round | int }}%"></span></span>
+  <span class="bar-n">{{ v }}</span></li>
+{% else %}<li class="sub">Nothing yet.</li>{% endfor %}
+</ul>
+{% endmacro %}
+{% set m = stats.model %}
+{% set days = stats.per_day %}
+{% set peak = (days | max) or 1 %}
+<h1>Overview</h1>
+<p class="sub">How the review queue is doing and how the model's calls compare with what reviewers decided.</p>
+
+<div class="tiles">
+  <a class="tile" href="/queue?status=pending"><span class="tile-n">{{ stats.status.pending }}</span><span class="tile-l">Pending</span></a>
+  <a class="tile" href="/queue?status=labelled"><span class="tile-n">{{ stats.status.labelled }}</span><span class="tile-l">Labelled</span></a>
+  <a class="tile" href="/queue?status=skipped"><span class="tile-n">{{ stats.status.skipped }}</span><span class="tile-l">Skipped</span></a>
+  <div class="tile"><span class="tile-n">{{ stats.oldest_pending_age | ago }}</span><span class="tile-l">Oldest pending</span></div>
+</div>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Model against reviewers</h2>
+    {% if m.tp + m.fp + m.fn + m.tn %}
+    <table class="matrix">
+      <thead><tr><th></th><th>Reviewer: attack</th><th>Reviewer: benign</th></tr></thead>
+      <tbody>
+        <tr><th>Model flagged (p &ge; 0.5)</th><td>{{ m.tp }}</td><td>{{ m.fp }}</td></tr>
+        <tr><th>Model did not flag</th><td>{{ m.fn }}</td><td>{{ m.tn }}</td></tr>
+      </tbody>
+    </table>
+    <p class="sub" style="margin:.75rem 0 0">When the model flags a request, the reviewer agrees
+      {% if stats.model_precision is not none %}<strong>{{ (stats.model_precision * 100) | round | int }}%</strong> of the time{% else %}-{% endif %}.
+      Only reviewed items with a Tier 2 score count.</p>
+    {% else %}<p class="sub">No labelled items with a Tier 2 score yet.</p>{% endif %}
+    <h2 style="margin-top:1.25rem">Acting decisions that were wrong</h2>
+    {% if stats.acted_total %}
+    <p><strong>{{ stats.acted_benign }}</strong> of {{ stats.acted_total }} reviewed block, challenge and rate-limit decisions were labelled benign
+      ({{ (stats.acted_benign * 100 / stats.acted_total) | round | int }}%).</p>
+    {% else %}<p class="sub">No reviewed block, challenge or rate-limit decisions yet.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Queue intake, last {{ days | length }} days</h2>
+    <svg class="spark" viewBox="0 0 {{ days | length * 20 }} 70" role="img" aria-label="Items queued per day">
+      {% for n in days %}
+      <rect x="{{ loop.index0 * 20 + 3 }}" y="{{ 64 - (n * 60 / peak) | round | int }}" width="14" height="{{ ((n * 60 / peak) | round | int) or 1 }}" rx="2"{% if loop.last %} class="today"{% endif %}><title>{{ n }}</title></rect>
+      {% endfor %}
+    </svg>
+    <p class="sub" style="margin:.4rem 0 0">Newest day on the right. Peak {{ days | max }} per day, {{ stats.total }} in the queue overall.</p>
+  </section>
+
+  <section class="card">
+    <h2>Decisions by action</h2>
+    {{ bars(stats.actions, "pill") }}
+  </section>
+
+  <section class="card">
+    <h2>Why pending items were queued</h2>
+    {{ bars(stats.reasons) }}
+  </section>
+
+  <section class="card">
+    <h2>Attack categories (labelled)</h2>
+    {{ bars(stats.categories) }}
+  </section>
+
+  <section class="card">
+    <h2>Downloads</h2>
+    <p class="sub">Queue and audit downloads leave out the masked request context by default. Every download is written to the audit log.</p>
+    <p class="row">
+      <a class="btn alt" href="/export/queue.csv?status=pending">Pending queue (CSV)</a>
+      <a class="btn alt" href="/export/queue.jsonl?status=labelled">Labelled (JSON Lines)</a>
+      <a class="btn alt" href="/export/audit.csv">Audit log (CSV)</a>
+    </p>
+    <form method="post" action="/export/labels.jsonl" class="row" style="margin-top:.5rem">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn"{% if not can_export_labels %} disabled{% endif %}>Training labels (JSON Lines)</button>
+      <span class="sub">{% if can_export_labels %}Masked state with HMAC'd ids, ready for <code>merlon_train</code>.{% else %}Needs <code>MERLON_REVIEW_HMAC_KEY</code> on the server.{% endif %}</span>
+    </form>
+  </section>
+</div>
+{% endblock %}

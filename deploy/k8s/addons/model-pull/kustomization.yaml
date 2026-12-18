@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# Model pull: a one-off Job that downloads a model version into the `merlon-models` volume and
+# makes it current (ADR 0027). Apply it on top of the base, same namespace.
+#
+# Set `url` to the release that holds the model files (ADR 0026), and optionally pin the
+# SHA-256 of its SHA256SUMS file. Releases are signed: once model-signing.pub is committed here,
+# list it under `files` and switch the Job to `--public-key` (see job.yaml). To pull a new version, change `url`, wait for the previous Job
+# to expire (ttlSecondsAfterFinished) or remove it, and apply again.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: merlon
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: merlon-model-pull
+    files:
+      - fetch-model.py
+    literals:
+      - url=https://github.com/ORG/REPO/releases/download/TAG/
+      - sums-sha256=

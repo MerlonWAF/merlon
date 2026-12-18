@@ -1,0 +1,50 @@
+diff -ru a/src/proxy_custom.rs b/src/proxy_custom.rs
+--- a/src/proxy_custom.rs
++++ b/src/proxy_custom.rs
+@@ -404,6 +404,13 @@
+                 ctx,
+             )
+             .await?;
++        } else if downstream_state.is_done() && !session.as_mut().is_body_empty() {
++            // Merlon patch (see vendor/pingora-proxy/MERLON-PATCH.md): a request_filter may have read
++            // the whole body itself, leaving no retry buffer and nothing more to read downstream.
++            // Run the body filters once with the end of the body so they can forward what they hold;
++            // otherwise the upstream would wait for a body that never comes.
++            self.send_body_to_custom(session, None, true, client_body, ctx)
++                .await?;
+         }
+ 
+         let mut response_state = ResponseStateMachine::new();
+diff -ru a/src/proxy_h1.rs b/src/proxy_h1.rs
+--- a/src/proxy_h1.rs
++++ b/src/proxy_h1.rs
+@@ -483,7 +483,11 @@
+         let buffer = session.as_ref().get_retry_buffer();
+ 
+         // retry, send buffer if it exists or body empty
+-        if buffer.is_some() || session.as_mut().is_body_empty() {
++        // Merlon patch (see vendor/pingora-proxy/MERLON-PATCH.md): a request_filter may have read
++        // the whole body itself, leaving no retry buffer and nothing more to read downstream.
++        // Run the body filters once with the end of the body so they can forward what they hold;
++        // otherwise the upstream would wait for a body that never comes.
++        if buffer.is_some() || session.as_mut().is_body_empty() || downstream_state.is_done() {
+             let send_permit = tx
+                 .reserve()
+                 .await
+diff -ru a/src/proxy_h2.rs b/src/proxy_h2.rs
+--- a/src/proxy_h2.rs
++++ b/src/proxy_h2.rs
+@@ -537,6 +537,13 @@
+                 write_timeout,
+             )
+             .await?;
++        } else if downstream_state.is_done() && !session.as_mut().is_body_empty() {
++            // Merlon patch (see vendor/pingora-proxy/MERLON-PATCH.md): a request_filter may have read
++            // the whole body itself, leaving no retry buffer and nothing more to read downstream.
++            // Run the body filters once with the end of the body so they can forward what they hold;
++            // otherwise the upstream would wait for a body that never comes.
++            self.send_body_to2(session, None, true, client_body, ctx, write_timeout)
++                .await?;
+         }
+ 
+         let mut response_state = ResponseStateMachine::new();

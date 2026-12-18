@@ -1,0 +1,12 @@
+method: POST
+route: /api/login
+path: /api/login
+query: {"redirect":"/home","tags":["a","b"]}
+body: {"n":"3","nested":{"a":"x","z":["1",{"y":"é中"}]},"nothing":null,"password":"<secret len=8 class=mixed>","remember":true,"username":"admin'--"}
+headers: content-type=application/json; host=shop.example; user-agent=curl/8
+session: authenticated=true role=user age_sec=120
+net: asn_type=cloud country=AU asn=64500
+rate: ip_per_min=61 user_per_min=3 route_per_min=400 failed_auth_15m=9
+crs: score=10 rules=942100,942260
+rep: ip_list_hit=true tor_exit=false prior_blocks_24h=2
+flags: decode_passes=2 null_bytes=true control_chars=false oversize=true

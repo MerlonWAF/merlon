@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+# Single-replica Valkey for rate counters, escalation memory and the allowlist. Fine for dev and
+# small installs; use a managed or replicated Valkey in production (docs/decisions/0024).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: valkey
+  labels: {app.kubernetes.io/name: valkey, app.kubernetes.io/part-of: merlon}
+spec:
+  serviceName: valkey
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: valkey}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: valkey, app.kubernetes.io/part-of: merlon}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 999, fsGroup: 999, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: valkey
+          image: valkey/valkey:8.1-alpine
+          args: ["--appendonly", "yes", "--save", ""]
+          ports: [{name: valkey, containerPort: 6379}]
+          readinessProbe: {exec: {command: ["valkey-cli", "ping"]}, periodSeconds: 5}
+          livenessProbe: {exec: {command: ["valkey-cli", "ping"]}, periodSeconds: 10, initialDelaySeconds: 10}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: data, mountPath: /data}]
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: valkey
+  labels: {app.kubernetes.io/name: valkey, app.kubernetes.io/part-of: merlon}
+spec:
+  clusterIP: None
+  selector: {app.kubernetes.io/name: valkey}
+  ports: [{name: valkey, port: 6379}]

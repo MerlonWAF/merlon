@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: Apache-2.0
+# The review UI (labelling queue, false-positive lookup, allowlist). One replica: it keeps its
+# SQLite database on a volume. Expose it through your ingress with TLS (its cookies are
+# HTTPS-only) and restrict who can reach it.
+#
+# Create the Secret first (values are yours; never commit them):
+#   kubectl -n merlon create secret generic merlon-review \
+#     --from-literal=password="$(openssl rand -base64 24)" \
+#     --from-literal=secret="$(openssl rand -hex 32)" \
+#     --from-literal=hmac-key="$(openssl rand -hex 32)"
+# `secret` signs sessions, `hmac-key` is the rotating key for label ids in exported training data.
+#
+# Events reach the UI through the `ingest` container, which follows the proxy's Redis stream
+# (`events.sinks` must include "redis") and queues the decisions worth reviewing. It keeps its
+# place in the database, so a restart resumes where it stopped. Both containers share the volume.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: merlon-review
+  labels: {app.kubernetes.io/name: merlon-review, app.kubernetes.io/part-of: merlon}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: merlon-review}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: merlon-review, app.kubernetes.io/part-of: merlon}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10003
+        fsGroup: 10003
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: review
+          image: merlon-review:latest
+          ports: [{name: http, containerPort: 8100}]
+          env:
+            - {name: MERLON_REVIEW_DB, value: /data/review.db}
+            - {name: MERLON_REDIS_URL, value: "redis://valkey:6379"}
+            - name: MERLON_REVIEW_PASSWORD
+              valueFrom: {secretKeyRef: {name: merlon-review, key: password}}
+            - name: MERLON_REVIEW_SECRET
+              valueFrom: {secretKeyRef: {name: merlon-review, key: secret}}
+            - name: MERLON_REVIEW_HMAC_KEY
+              valueFrom: {secretKeyRef: {name: merlon-review, key: hmac-key}}
+          readinessProbe: {httpGet: {path: /login, port: http}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /login, port: http}, periodSeconds: 20, failureThreshold: 6}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+        - name: ingest
+          image: merlon-review:latest
+          args: ["ingest", "--redis-stream", "--follow"]
+          env:
+            - {name: MERLON_REVIEW_DB, value: /data/review.db}
+            - {name: MERLON_REDIS_URL, value: "redis://valkey:6379"}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: merlon-review-data}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: merlon-review-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 2Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: merlon-review
+  labels: {app.kubernetes.io/name: merlon-review, app.kubernetes.io/part-of: merlon}
+spec:
+  selector: {app.kubernetes.io/name: merlon-review}
+  ports: [{name: http, port: 8100, targetPort: http}]

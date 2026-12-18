@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "merlon-proxy"
+description = "The Merlon proxy: a Pingora service that runs every request through the WAF pipeline."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "merlon"
+path = "src/main.rs"
+
+[dependencies]
+merlon-config.workspace = true
+merlon-events.workspace = true
+merlon-judge.workspace = true
+merlon-modsec-sys.workspace = true
+merlon-normalize.workspace = true
+merlon-policy.workspace = true
+merlon-tier1.workspace = true
+
+anyhow.workspace = true
+arc-swap.workspace = true
+async-trait.workspace = true
+bytes.workspace = true
+clap.workspace = true
+hmac.workspace = true
+http.workspace = true
+pingora.workspace = true
+prometheus.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+redis.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+
+[lints]
+workspace = true

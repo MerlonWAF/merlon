@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
+# Profile "admin": Administrative interfaces.
+# `policy` names a decision table in config/policies/.
+policy = "default.json"

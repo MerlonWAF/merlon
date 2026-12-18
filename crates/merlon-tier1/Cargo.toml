@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "merlon-tier1"
+description = "Tier 1 signals: CRS adapter, rate counters, IP reputation and the t1Risk score."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+merlon-config.workspace = true
+merlon-modsec-sys.workspace = true
+merlon-normalize.workspace = true
+
+arc-swap.workspace = true
+async-trait.workspace = true
+ipnet.workspace = true
+redis.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+
+[lints]
+workspace = true

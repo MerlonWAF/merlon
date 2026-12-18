@@ -1,0 +1,14 @@
+{
+  "version": "ts-tiny-v1",
+  "heads": {
+    "malicious": {
+      "temperature": 1.0
+    },
+    "category": {
+      "temperature": 1.0
+    },
+    "severity": {
+      "temperature": 1.0
+    }
+  }
+}

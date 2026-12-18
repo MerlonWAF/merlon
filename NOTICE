@@ -1,0 +1,59 @@
+Merlon
+Copyright 2026 ALL KOALAS PTY LTD and the Merlon contributors.
+
+Merlon Community is licensed under the Apache License, Version 2.0 (see LICENSE).
+Merlon Pro and Enterprise components are proprietary and are not part of this
+repository. The third-party components below keep their own licences.
+
+Third-party components
+----------------------
+
+The following components are, or will be, distributed with Merlon. Each keeps
+its own licence. The CRS is not stored in this repository; scripts/fetch-crs.sh downloads it.
+
+* OWASP Core Rule Set (CRS) v4.31.0 (downloaded at build time, checksum-pinned)
+  Copyright the OWASP CRS project contributors.
+  Licensed under the Apache License, Version 2.0.
+  https://github.com/coreruleset/coreruleset
+
+* ModSecurity (libmodsecurity v3), linked dynamically
+  Copyright the ModSecurity contributors.
+  Licensed under the Apache License, Version 2.0.
+  https://github.com/owasp-modsecurity/ModSecurity
+
+* Machine-learning models
+  The Community baseline model is Apache-2.0 and is published with its
+  models/<version>/card.json, which records the upstream licence. Pro and Enterprise
+  models are proprietary and are not in this repository. No model is distributed
+  from this repository yet.
+  Tier 2 base models evaluated or served (all Apache-2.0; not redistributed):
+  Laya (https://github.com/NandhaKishorM/laya, weights convaiinnovations/laya*),
+  GLiClass (knowledgator/gliclass-modern-base-v2.0-init) and Qwen3
+  (Qwen/Qwen3-4B-Instruct-2507). See docs/decisions/0011-tier2-base-models.md.
+  Fine-tuning base for the inline model (Apache-2.0, not redistributed):
+  ModernBERT-base (answerdotai/ModernBERT-base). See docs/decisions/0012-m4-fine-tuning-base.md.
+
+* Pingora proxy (pingora-proxy 0.9.1), modified
+  Copyright Cloudflare, Inc.
+  Licensed under the Apache License, Version 2.0.
+  https://github.com/cloudflare/pingora
+  vendor/pingora-proxy is this crate with a small change so a request body read before the
+  upstream is contacted can be forwarded (vendor/pingora-proxy/MERLON-PATCH.md and
+  MERLON.patch; docs/decisions/0032-inspect-before-forwarding.md).
+
+* ONNX Runtime, ort, tokenizers
+  ONNX Runtime (Microsoft, MIT) is loaded at run time and shipped in the proxy image;
+  the `ort` crate (pykeio, MIT or Apache-2.0) and Hugging Face `tokenizers` (Apache-2.0)
+  are linked into the proxy. Their dependency licences are checked by cargo-deny.
+
+* htmx
+  Carson Gross and contributors, Zero-Clause BSD (0BSD). Vendored, unmodified, as
+  python/merlon_review/static/htmx.min.js (licence text next to it).
+
+* CSIC 2010 HTTP dataset
+  Instituto de Física Aplicada (CSIC), Spain. Used for training and benchmarking;
+  never committed or redistributed here (merlon_train.data.fetch_csic downloads it).
+
+Rust and Python dependencies are listed with their licences in Cargo.lock and
+python/uv.lock; CI checks them against the allowlist in deny.toml and the
+Makefile's license-check target.

@@ -1,0 +1,20 @@
+{
+  "version": "tiny-hot",
+  "max_len": 16,
+  "categories": [
+    "none",
+    "sqli",
+    "xss",
+    "rce",
+    "path_traversal",
+    "ssrf",
+    "credential_stuffing",
+    "scraping",
+    "business_logic"
+  ],
+  "outputs": [
+    "malicious_logit",
+    "category_logits",
+    "severity_logits"
+  ]
+}

@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Release: runs on a version tag (vX.Y.Z). It refuses a tag that is not an annotated tag with a
+# signature GitHub has verified, then builds the CPU and GPU images with SBOM and provenance
+# attestations and publishes them to GHCR, and creates the GitHub release with the Rust SBOMs
+# attached. Model files are attached to that release afterwards, signed, with
+# `python -m merlon_train.publish` (models are not built in CI). See docs/RELEASING.md.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-tag:
+    name: Verify the signed tag
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Tag is annotated and its signature is verified by GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ref=$(gh api "repos/$REPO/git/ref/tags/$TAG")
+          type=$(jq -r .object.type <<<"$ref")
+          sha=$(jq -r .object.sha <<<"$ref")
+          if [ "$type" != "tag" ]; then
+            echo "::error::$TAG is a lightweight tag. Create it with: git tag -s $TAG -m ..."
+            exit 1
+          fi
+          verified=$(gh api "repos/$REPO/git/tags/$sha" --jq .verification.verified)
+          reason=$(gh api "repos/$REPO/git/tags/$sha" --jq .verification.reason)
+          if [ "$verified" != "true" ]; then
+            echo "::error::$TAG is not signed with a key GitHub verifies (reason: $reason)"
+            exit 1
+          fi
+          echo "$TAG is signed and verified"
+
+  sbom:
+    name: Rust dependency SBOM
+    needs: verify-tag
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: rustup toolchain install --profile minimal
+      - run: cargo install cargo-cyclonedx --version 0.5.7 --locked
+      - run: cargo cyclonedx --format json --override-filename merlon-sbom
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rust-sbom
+          path: crates/*/merlon-sbom.json
+
+  images:
+    name: Image (${{ matrix.name }})
+    needs: verify-tag
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: cpu, file: deploy/merlon.Dockerfile, target: cpu, image: merlon}
+          - {name: gpu, file: deploy/merlon.Dockerfile, target: gpu, image: merlon-gpu}
+          - {name: review, file: deploy/review.Dockerfile, target: "", image: merlon-review}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=sha
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # An SBOM and a SLSA provenance attestation are attached to the image in the registry.
+          sbom: true
+          provenance: mode=max
+
+  release:
+    name: GitHub release
+    needs: [sbom, images]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: rust-sbom
+          path: sbom
+      - name: Create the release for the signed tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          (cd sbom && for f in */merlon-sbom.json; do cp "$f" "../${f%%/*}-sbom.json"; done)
+          notes="Images: ghcr.io/${OWNER,,}/merlon, merlon-gpu and merlon-review, tag ${TAG#v}."
+          notes+=" A Community model, if this release has one, is attached with SHA256SUMS and"
+          notes+=" SHA256SUMS.sig; the model-pull Job checks both (docs/RELEASING.md)."
+          gh release create "$TAG" --repo "$REPO" --verify-tag --title "Merlon ${TAG#v}" \
+            --notes "$notes" ./*-sbom.json

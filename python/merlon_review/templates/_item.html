@@ -1,0 +1,59 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% set t2 = item.event.t2 if item.event.t2 else none %}
+{% set p = t2.pMalicious if t2 and t2.pMalicious is not none else none %}
+<div class="item-head">
+  <h1>{{ item.request_id }}</h1>
+  <span class="pill {{ item.status }}">{{ item.status }}</span>
+  {% if item.event.policy %}<span class="pill {{ item.event.policy.action }}">{{ item.event.policy.action }}</span>{% endif %}
+</div>
+<p class="sub">
+  {% for r in item.reasons %}<span class="tag">{{ r | replace("_", " ") }}</span>{% endfor %}
+  route <code>{{ item.route }}</code> · profile {{ item.profile or "-" }}
+</p>
+<div class="layout">
+  <section>
+    <dl class="facts">
+      <div class="fact"><dt>Tier 1 risk</dt><dd>{{ item.event.t1.risk }}</dd></div>
+      <div class="fact"><dt>Tier 2 p(malicious)</dt><dd>{% if p is none %}-{% else %}{{ "%.2f"|format(p) }}{% endif %}</dd></div>
+      {% if t2 and t2.category %}<div class="fact"><dt>Tier 2 category</dt><dd>{{ t2.category }}</dd></div>{% endif %}
+      {% if item.event.policy %}<div class="fact"><dt>Policy rule</dt><dd>{{ item.event.policy.rule }}</dd></div>{% endif %}
+    </dl>
+    <div class="card">
+      <h2>Masked context</h2>
+      {% if item.context %}<pre>{{ item.context }}</pre>
+      {% else %}<p class="note">No masked context was captured for this request. A label can still be saved, but it will not be exported as training data.</p>{% endif %}
+      <details>
+        <summary>Decision event (JSON)</summary>
+        <pre>{{ item.event | tojson(indent=2) }}</pre>
+      </details>
+    </div>
+  </section>
+  <aside class="side card">
+    <h2>Your label</h2>
+    {% if item.prelabel %}
+    <div class="suggest"><strong>LLM suggestion (not a label)</strong>
+      p(malicious) {{ "%.2f"|format(item.prelabel.malicious) }} · {{ item.prelabel.category }} · severity {{ item.prelabel.severity }}</div>
+    {% endif %}
+    {% if item.l_mal is not none %}
+    <div class="done">Labelled by {{ item.l_by }}: {{ "attack" if item.l_mal else "benign" }}{% if item.l_mal %}, {{ item.l_cat }}, severity {{ item.l_sev }}{% endif %}.</div>
+    {% endif %}
+    <form class="label-form" hx-post="/items/{{ item.request_id }}/label" hx-target="#item" hx-swap="innerHTML">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="segmented">
+        <input type="radio" name="malicious" value="no" id="m-no" required><label for="m-no">Benign</label>
+        <input type="radio" name="malicious" value="yes" id="m-yes"><label for="m-yes">Attack</label>
+      </div>
+      <div class="attack-only">
+        <label class="field"><span>Category</span>
+          <select name="category"><option value="none">choose a category</option>{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Severity (1 to 5)</span>
+          <select name="severity">{% for s in range(1, 6) %}<option>{{ s }}</option>{% endfor %}</select></label>
+      </div>
+      <label class="field"><span>Note (optional)</span><input name="note" maxlength="500"></label>
+      <button class="btn block">Save label</button>
+    </form>
+    <form hx-post="/items/{{ item.request_id }}/skip" style="margin-top:.6rem">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn alt block">Skip</button>
+    </form>
+  </aside>
+</div>

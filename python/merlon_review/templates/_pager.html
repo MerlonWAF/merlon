@@ -1,0 +1,16 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{# Pager for a paginated list. `base` is a dict of the other query parameters to keep. #}
+{% macro pager(path, pg, base, sizes) %}
+{% macro href(n, per) %}{{ path }}?{{ (base | dict_merge({"page": n, "per": per})) | urlencode }}{% endmacro %}
+<nav class="pager" aria-label="Pages">
+  <span class="pager-info">{% if pg.total %}{{ pg.first }}&ndash;{{ pg.last }} of {{ pg.total }}{% else %}0 results{% endif %}</span>
+  <span class="pager-links">
+    {% if pg.page > 1 %}<a class="chip" href="{{ href(1, pg.per) }}" aria-label="First page">&laquo;</a><a class="chip" href="{{ href(pg.page - 1, pg.per) }}">&lsaquo; Newer</a>{% endif %}
+    <span class="chip" aria-current="true">Page {{ pg.page }} of {{ pg.pages }}</span>
+    {% if pg.page < pg.pages %}<a class="chip" href="{{ href(pg.page + 1, pg.per) }}">Older &rsaquo;</a><a class="chip" href="{{ href(pg.pages, pg.per) }}" aria-label="Last page">&raquo;</a>{% endif %}
+  </span>
+  <span class="pager-size">Per page
+    {% for n in sizes %}<a class="chip"{% if n == pg.per %} aria-current="true"{% endif %} href="{{ href(1, n) }}">{{ n }}</a>{% endfor %}
+  </span>
+</nav>
+{% endmacro %}

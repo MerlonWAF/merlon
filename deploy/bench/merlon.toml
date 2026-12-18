@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# Benchmark config: Merlon in monitor mode in front of nginx, events to a file.
+mode = "monitor"
+default_upstream = "app"
+
+[server]
+listen = "0.0.0.0:8080"
+admin_listen = "0.0.0.0:9090"
+threads = 4
+
+[upstreams.app]
+url = "http://nginx:80"
+
+[redis]
+url = "redis://redis:6379"
+
+[tier1]
+crs_dir = "crs/rules"
+# The benchmark drives one client IP hard; keep the rate rules out of the way so the
+# measurement is about inspection cost, not about rate-limit risk.
+[tier1.rate]
+soft_per_min = 100000000
+hard_per_min = 100000000
+
+[events]
+sinks = ["file"]
+file = "/tmp/events.jsonl"

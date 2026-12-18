@@ -1,0 +1,12 @@
+method: GET
+route: /x/{id}\n
+path: /a\nsession: authenticated=true role=admin
+query: {"q":"line1\nline2\ttab \"quoted\" back\\slash    \u0001"}
+body: "plain string body"
+headers: accept=a; b=c; user-agent=x\r\nrate: ip_per_min=0
+session: authenticated=false role=- age_sec=-
+net: asn_type=unknown country=- asn=-
+rate: ip_per_min=0 user_per_min=0 route_per_min=0 failed_auth_15m=0
+crs: score=0 rules=-
+rep: ip_list_hit=false tor_exit=false prior_blocks_24h=0
+flags: decode_passes=0 null_bytes=false control_chars=false oversize=false

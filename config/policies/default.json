@@ -1,0 +1,249 @@
+{
+  "contentType": "application/vnd.gorules.decision",
+  "nodes": [
+    {
+      "id": "in",
+      "type": "inputNode",
+      "name": "request",
+      "position": {
+        "x": 80,
+        "y": 200
+      }
+    },
+    {
+      "id": "table",
+      "type": "decisionTableNode",
+      "name": "policy",
+      "position": {
+        "x": 420,
+        "y": 200
+      },
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          {
+            "id": "i_hard",
+            "name": "Tier 1 hard rule",
+            "field": "t1.hardRule"
+          },
+          {
+            "id": "i_status",
+            "name": "Tier 2 status",
+            "field": "t2.status"
+          },
+          {
+            "id": "i_p",
+            "name": "p(malicious)",
+            "field": "t2.pMalicious"
+          },
+          {
+            "id": "i_sev",
+            "name": "Severity",
+            "field": "t2.severity"
+          },
+          {
+            "id": "i_second",
+            "name": "Independent second signal",
+            "field": "secondSignal"
+          },
+          {
+            "id": "i_cat",
+            "name": "Category",
+            "field": "t2.category"
+          },
+          {
+            "id": "i_sens",
+            "name": "Sensitive route",
+            "field": "route.sensitive"
+          },
+          {
+            "id": "i_conf",
+            "name": "Confidence",
+            "field": "t2.confidence"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "o_action",
+            "name": "Action",
+            "field": "action"
+          },
+          {
+            "id": "o_rule",
+            "name": "Rule id",
+            "field": "ruleId"
+          },
+          {
+            "id": "o_reason",
+            "name": "Reason",
+            "field": "reason"
+          }
+        ],
+        "rules": [
+          {
+            "_id": "p1a",
+            "_description": "Tier 1 hard rule",
+            "i_hard": "\"crs_critical\", \"blocklist\"",
+            "i_status": "",
+            "i_p": "",
+            "i_sev": "",
+            "i_second": "",
+            "i_cat": "",
+            "i_sens": "",
+            "i_conf": "",
+            "o_action": "\"block\"",
+            "o_rule": "\"P1\"",
+            "o_reason": "\"Tier 1 hard rule\""
+          },
+          {
+            "_id": "p1b",
+            "_description": "Tier 1 hard rate limit",
+            "i_hard": "\"rate_limit\"",
+            "i_status": "",
+            "i_p": "",
+            "i_sev": "",
+            "i_second": "",
+            "i_cat": "",
+            "i_sens": "",
+            "i_conf": "",
+            "o_action": "\"rate_limit\"",
+            "o_rule": "\"P1\"",
+            "o_reason": "\"Tier 1 hard rate limit\""
+          },
+          {
+            "_id": "p6",
+            "_description": "Tier 2 unavailable: route failure mode",
+            "i_hard": "",
+            "i_status": "\"failed\"",
+            "i_p": "",
+            "i_sev": "",
+            "i_second": "",
+            "i_cat": "",
+            "i_sens": "",
+            "i_conf": "",
+            "o_action": "route.failureMode",
+            "o_rule": "\"P6\"",
+            "o_reason": "\"Tier 2 unavailable: route failure mode\""
+          },
+          {
+            "_id": "p2",
+            "_description": "Model is near certain and an independent signal agrees",
+            "i_hard": "",
+            "i_status": "",
+            "i_p": ">= 0.97",
+            "i_sev": ">= 3",
+            "i_second": "true",
+            "i_cat": "",
+            "i_sens": "",
+            "i_conf": "",
+            "o_action": "\"block\"",
+            "o_rule": "\"P2\"",
+            "o_reason": "\"Model is near certain and an independent signal agrees\""
+          },
+          {
+            "_id": "p3",
+            "_description": "Automated abuse",
+            "i_hard": "",
+            "i_status": "",
+            "i_p": ">= 0.90",
+            "i_sev": "",
+            "i_second": "",
+            "i_cat": "\"credential_stuffing\", \"scraping\"",
+            "i_sens": "",
+            "i_conf": "",
+            "o_action": "\"rate_limit\"",
+            "o_rule": "\"P3\"",
+            "o_reason": "\"Automated abuse\""
+          },
+          {
+            "_id": "p4",
+            "_description": "Likely malicious on a sensitive route",
+            "i_hard": "",
+            "i_status": "",
+            "i_p": ">= 0.80",
+            "i_sev": "",
+            "i_second": "",
+            "i_cat": "",
+            "i_sens": "true",
+            "i_conf": "",
+            "o_action": "\"challenge\"",
+            "o_rule": "\"P4\"",
+            "o_reason": "\"Likely malicious on a sensitive route\""
+          },
+          {
+            "_id": "p5a",
+            "_description": "Uncertain: worth a look",
+            "i_hard": "",
+            "i_status": "",
+            "i_p": ">= 0.60",
+            "i_sev": "",
+            "i_second": "",
+            "i_cat": "",
+            "i_sens": "",
+            "i_conf": "",
+            "o_action": "\"log\"",
+            "o_rule": "\"P5\"",
+            "o_reason": "\"Uncertain: worth a look\""
+          },
+          {
+            "_id": "p5b",
+            "_description": "Low model confidence",
+            "i_hard": "",
+            "i_status": "",
+            "i_p": "",
+            "i_sev": "",
+            "i_second": "",
+            "i_cat": "",
+            "i_sens": "",
+            "i_conf": "< 0.5",
+            "o_action": "\"log\"",
+            "o_rule": "\"P5\"",
+            "o_reason": "\"Low model confidence\""
+          },
+          {
+            "_id": "p99",
+            "_description": "No rule matched",
+            "i_hard": "",
+            "i_status": "",
+            "i_p": "",
+            "i_sev": "",
+            "i_second": "",
+            "i_cat": "",
+            "i_sens": "",
+            "i_conf": "",
+            "o_action": "\"allow\"",
+            "o_rule": "\"P99\"",
+            "o_reason": "\"No rule matched\""
+          }
+        ],
+        "passThrough": false,
+        "inputField": null,
+        "outputPath": null,
+        "executionMode": "single"
+      }
+    },
+    {
+      "id": "out",
+      "type": "outputNode",
+      "name": "decision",
+      "position": {
+        "x": 780,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "sourceId": "in",
+      "targetId": "table",
+      "type": "edge"
+    },
+    {
+      "id": "e2",
+      "sourceId": "table",
+      "targetId": "out",
+      "type": "edge"
+    }
+  ]
+}

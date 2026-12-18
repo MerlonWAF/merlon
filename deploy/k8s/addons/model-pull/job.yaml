@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: Apache-2.0
+# One writer for the shared model volume: a Job, not an init container per proxy pod, so replicas
+# do not race to write the same files. The proxy pods mount the volume read-only and hot-swap
+# when `current` changes. The Job needs outbound HTTPS to the release host; on an air-gapped
+# cluster point `url` at an internal mirror.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: merlon-model-pull
+  labels: {app.kubernetes.io/name: merlon-model-pull, app.kubernetes.io/part-of: merlon}
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: merlon-model-pull, app.kubernetes.io/part-of: merlon}
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: fetch
+          # python:3.12-slim, pinned by digest
+          image: python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+          command: [python3, /scripts/fetch-model.py]
+          args:
+            - --url
+            - $(MERLON_MODEL_URL)
+            - --dest
+            - /models
+            - --sums-sha256
+            - $(MERLON_MODEL_SUMS_SHA256)
+            # No model signing key exists yet, so signatures are not checked. Once
+            # model-signing.pub is committed (docs/RELEASING.md, "Model signing key"), replace
+            # this line with `- --public-key` and `- /scripts/model-signing.pub`, and add the key
+            # to the `scripts` volume items and to kustomization.yaml.
+            - --allow-unsigned
+          env:
+            - name: MERLON_MODEL_URL
+              valueFrom: {configMapKeyRef: {name: merlon-model-pull, key: url}}
+            - name: MERLON_MODEL_SUMS_SHA256
+              valueFrom: {configMapKeyRef: {name: merlon-model-pull, key: sums-sha256}}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: models, mountPath: /models}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: models
+          persistentVolumeClaim: {claimName: merlon-models}
+        - name: scripts
+          configMap: {name: merlon-model-pull, items: [{key: fetch-model.py, path: fetch-model.py}]}
+        - name: tmp
+          emptyDir: {}

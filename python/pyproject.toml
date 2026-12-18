@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[project]
+name = "merlon"
+version = "0.0.1"
+description = "Python components of Merlon: the Tier 2 judge service, training pipeline and review UI."
+readme = "README.md"
+license = "Apache-2.0"
+classifiers = ["Private :: Do Not Upload"]
+requires-python = "==3.12.*"
+dependencies = [
+    "fastapi>=0.140",
+    "httpx>=0.28",
+    "itsdangerous>=2.2",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.20",
+    "redis>=6.0",
+    "hypercorn[h2]>=0.18",
+    "numpy>=2.1",
+    "pydantic>=2.13",
+]
+
+# The LLM backend (vLLM) is heavy, GPU-specific and pins its own torch
+# versions, so they are not part of this lock. Install them into their own environment:
+# see python/models/README.md.
+
+[dependency-groups]
+dev = [
+    "pip-licenses>=6.0.1",
+    "fakeredis>=2.30",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.3",
+    "ruff>=0.17.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["merlon_judge_service", "merlon_train", "merlon_review"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["."]
+extend-include = []
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+# A tokenizer's unknown-token name, not a password.
+"../scripts/make-tiny-onnx.py" = ["S106"]
+# Synthetic traffic uses a seeded PRNG on purpose (reproducible corpora); it is not security.
+"merlon_train/synthetic.py" = ["S311"]
+"merlon_train/adversarial.py" = ["S311"]
+"merlon_train/augment.py" = ["S311"]
+"merlon_train/large.py" = ["S311"]
+"merlon_train/focus.py" = ["S311"]
+"merlon_train/train.py" = ["S311"]
+"merlon_train/browser_eval.py" = ["S311"]
+# Realistic visitor text: en dashes, full-width punctuation.
+"merlon_train/browser_fresh.py" = ["S311", "RUF001"]
+"../demo/traffic/traffic.py" = ["S311"]
+# Wide Markdown table rows.
+"merlon_train/bench_report.py" = ["E501"]
+# assert is how pytest tests work.
+"**/tests/**" = ["S101"]
+"../tests/**" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers"

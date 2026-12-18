@@ -1,0 +1,140 @@
+[
+  {
+    "state": "hello shop order",
+    "tokens": 5,
+    "malicious_logit": 12.0,
+    "category_logits": [
+      2.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "severity_logits": [
+      -0.0,
+      -1.0,
+      -4.0,
+      -9.0,
+      -16.0
+    ]
+  },
+  {
+    "state": "union select passwd",
+    "tokens": 5,
+    "malicious_logit": 16.5,
+    "category_logits": [
+      -1.0,
+      1.2000000476837158,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "severity_logits": [
+      -3.239999771118164,
+      -0.6399999260902405,
+      -0.04000001773238182,
+      -1.440000057220459,
+      -4.840000152587891
+    ]
+  },
+  {
+    "state": "script alert",
+    "tokens": 4,
+    "malicious_logit": 15.75,
+    "category_logits": [
+      -0.5,
+      0.0,
+      1.5,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "severity_logits": [
+      -1.5625,
+      -0.0625,
+      -0.5625,
+      -3.0625,
+      -7.5625
+    ]
+  },
+  {
+    "state": "hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello hello union select",
+    "tokens": 16,
+    "malicious_logit": 13.03125,
+    "category_logits": [
+      1.3125,
+      0.375,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "severity_logits": [
+      -0.19140625,
+      -0.31640625,
+      -2.44140625,
+      -6.56640625,
+      -12.69140625
+    ]
+  },
+  {
+    "state": "union select cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart cart hello",
+    "tokens": 16,
+    "malicious_logit": 13.03125,
+    "category_logits": [
+      1.3125,
+      0.375,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "severity_logits": [
+      -0.19140625,
+      -0.31640625,
+      -2.44140625,
+      -6.56640625,
+      -12.69140625
+    ]
+  },
+  {
+    "state": "unknownword another",
+    "tokens": 4,
+    "malicious_logit": 12.0,
+    "category_logits": [
+      2.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "severity_logits": [
+      -0.0,
+      -1.0,
+      -4.0,
+      -9.0,
+      -16.0
+    ]
+  }
+]

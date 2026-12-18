@@ -1,0 +1,26 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "base.html" %}
+{% from "_pager.html" import pager %}
+{% block title %}Audit log{% endblock %}
+{% block body %}
+{% macro ago(s) -%}
+{%- set s = s | round | int -%}
+{%- if s < 90 %}{{ s }} s ago{% elif s < 5400 %}{{ (s / 60) | round | int }} min ago{% elif s < 129600 %}{{ (s / 3600) | round | int }} h ago{% else %}{{ (s / 86400) | round | int }} d ago{% endif %}
+{%- endmacro %}
+<h1>Audit log</h1>
+<p class="sub">Every access and change, newest first.</p>
+<div class="toolbar">
+  {{ pager("/audit", pg, {}, sizes) }}
+  <a class="btn alt" href="/export/audit.csv">Download CSV (all {{ pg.total }})</a>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+<tbody>
+{% for r in rows %}<tr><td>{{ ago(now - r.at) }}</td><td>{{ r.actor }}</td><td><code>{{ r.action }}</code></td><td>{{ r.target or "" }}</td><td>{{ r.detail or "" }}</td></tr>
+{% else %}<tr><td colspan="5"><div class="empty"><strong>Nothing yet</strong></div></td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+{{ pager("/audit", pg, {}, sizes) }}
+{% endblock %}

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# The Python judge service (docs/design.md 5.8): the `remote` Tier 2 backend, for models that need
+# Python (an LLM), run beside the proxy. Production uses the in-process ONNX judge instead; the
+# planned use is review-UI suggestions (ADR 0029), and the drills use the stub. Apply it on
+# top of the base, same namespace. See judge.yaml for the image, the proxy config and mTLS.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: merlon
+resources:
+  - judge.yaml

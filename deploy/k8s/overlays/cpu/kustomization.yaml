@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# CPU proxy: the small image and the CPU ONNX Runtime. Tier 1 (CRS, rates, reputation) and
+# the policy run as normal; Tier 2 is off (merlon.toml) because the model is far too slow on
+# CPU for its deadline. Use the GPU overlay for the ML judge.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: merlon
+    newName: ghcr.io/merlonwaf/merlon
+    newTag: latest
+configMapGenerator:
+  - name: merlon-config
+    behavior: replace
+    files:
+      - merlon.toml

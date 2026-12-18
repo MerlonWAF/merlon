@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# Patched third-party crates (see [patch.crates-io] below); not workspace members.
+exclude = ["vendor/*"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.100"
+license = "Apache-2.0"
+publish = false
+
+# Direct dependency versions. Cargo.lock is committed and CI builds with
+# `--locked`, so these resolve to exact versions. Pingora is pinned exactly
+# because its 0.x API changes between minor releases.
+[workspace.dependencies]
+merlon-config = { path = "crates/merlon-config" }
+merlon-events = { path = "crates/merlon-events" }
+merlon-modsec-sys = { path = "crates/merlon-modsec-sys" }
+merlon-judge = { path = "crates/merlon-judge" }
+merlon-policy = { path = "crates/merlon-policy" }
+merlon-normalize = { path = "crates/merlon-normalize" }
+merlon-tier1 = { path = "crates/merlon-tier1" }
+
+anyhow = "1.0.105"
+ipnet = "2.12.3"
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "cuda"] }
+tokenizers = { version = "=0.23.2", default-features = false, features = ["onig"] }
+redis = { version = "1.8.4", default-features = false, features = ["tokio-comp", "connection-manager"] }
+time = { version = "0.3.55", features = ["formatting"] }
+hmac = "0.13.0"
+html-escape = "0.3.1"
+proptest = "1.12.0"
+quick-xml = "0.42.0"
+regex = "1.13.2"
+aho-corasick = "=1.1.5"
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+unicode-normalization = "0.1.26"
+arc-swap = "1.9.5"
+async-trait = "0.1.92"
+bytes = "1.12.2"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+http = "1.6.0"
+pingora = { version = "=0.9.1", default-features = false, features = ["proxy"] }
+prometheus = { version = "0.14.0", default-features = false }
+serde = { version = "1.0.230", features = ["derive"] }
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["net", "rt", "macros", "time", "sync", "io-util", "fs", "io-std", "signal"] }
+toml = "1.2.3"
+zen-engine = "2.1.8"
+hyper = { version = "1.13.1", features = ["server", "http2"] }
+hyper-util = { version = "0.1.22", features = ["tokio", "server", "http2"] }
+http-body-util = "0.1.5"
+reqwest = { version = "0.12.28", default-features = false, features = ["json", "http2", "rustls-tls"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json", "tracing-log"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+# The request path must be panic-free (see docs/design.md). Tests are exempted in clippy.toml.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+
+# pingora-proxy 0.9.1 with a small fix so a body read in `request_filter` is forwarded (Merlon
+# reads the whole request before contacting the app). See vendor/pingora-proxy/MERLON-PATCH.md
+# and docs/decisions/0032-inspect-before-forwarding.md. Drop this once upstream has the fix.
+[patch.crates-io]
+pingora-proxy = { path = "vendor/pingora-proxy" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

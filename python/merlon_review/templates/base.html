@@ -1,0 +1,32 @@
+<!doctype html>
+{# SPDX-License-Identifier: Apache-2.0 #}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Review{% endblock %} · Merlon</title>
+<link rel="stylesheet" href="/static/review.css">
+<script src="/static/theme.js"></script>
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body hx-headers='{"x-csrf-token": "{{ csrf }}"}'>
+{% set path = request.url.path %}
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="/"><span class="brand-mark">M</span>Merlon review</a>
+  {% if user %}
+  <nav class="nav" aria-label="Main">
+    <a href="/overview"{% if path == "/overview" %} aria-current="page"{% endif %}>Overview</a>
+    <a href="/queue"{% if path == "/queue" or path.startswith("/items") %} aria-current="page"{% endif %}>Queue</a>
+    <a href="/lookup"{% if path == "/lookup" %} aria-current="page"{% endif %}>Reference lookup</a>
+    <a href="/allowlist"{% if path == "/allowlist" %} aria-current="page"{% endif %}>Allowlist</a>
+    <a href="/audit"{% if path == "/audit" %} aria-current="page"{% endif %}>Audit</a>
+  </nav>
+  {% endif %}
+  <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Colour theme">Theme: auto</button>
+  {% if user %}
+  <form class="logout" method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Log out</button></form>
+  {% endif %}
+</div></header>
+<main>{% block body %}{% endblock %}</main>
+</body>
+</html>

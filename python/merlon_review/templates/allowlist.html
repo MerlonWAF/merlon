@@ -1,0 +1,20 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "base.html" %}
+{% block title %}Allowlist{% endblock %}
+{% block body %}
+<h1>Allowlist</h1>
+<p class="sub">Time-limited exceptions for one client on one route. They only lift CRS matches, never blocklist or rate-limit decisions.</p>
+{% if redis_missing %}<p class="err">Redis is not configured.</p>{% endif %}
+<div class="table-wrap">
+<table>
+<thead><tr><th>Client</th><th>Route</th><th>Expires in</th><th></th></tr></thead>
+<tbody>
+{% for e in entries %}
+<tr><td><code>{{ e.ip }}</code></td><td><code>{{ e.route }}</code></td><td>{{ ((e.expires - now) / 60) | round | int }} min</td>
+<td class="num"><form method="post" action="/allowlist/remove"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="ip" value="{{ e.ip }}"><input type="hidden" name="route" value="{{ e.route }}"><button class="btn danger">Remove</button></form></td></tr>
+{% else %}<tr><td colspan="4"><div class="empty"><strong>No active entries</strong>Use the reference lookup to add one.</div></td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+{% endblock %}

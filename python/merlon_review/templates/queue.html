@@ -1,0 +1,56 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "base.html" %}
+{% from "_pager.html" import pager %}
+{% block title %}Queue{% endblock %}
+{% block body %}
+{% macro prob(p) -%}
+{%- if p is none %}<span class="sub">-</span>{% else %}
+<span class="prob"><span class="prob-bar"><span class="{{ 'high' if p >= 0.8 else 'mid' if p >= 0.5 else '' }}" style="width:{{ (p * 100) | round | int }}%"></span></span>{{ "%.2f"|format(p) }}</span>
+{%- endif %}{%- endmacro %}
+<h1>Review queue</h1>
+<p class="sub">Sampled decisions to confirm or correct: tier disagreements, low confidence, appeals and a random 1%.</p>
+<div class="toolbar">
+  <div class="tabs" role="tablist" aria-label="Status">
+  {% for s in ["pending", "labelled", "skipped"] %}
+    <a href="/queue?status={{ s }}{% if reason %}&reason={{ reason }}{% endif %}"{% if s == status %} aria-current="true"{% endif %}>{{ s | capitalize }}<span class="count">{{ counts.get(s, 0) }}</span></a>
+  {% endfor %}
+  </div>
+  <div class="chips" aria-label="Reason">
+    <a class="chip" href="/queue?status={{ status }}"{% if not reason %} aria-current="true"{% endif %}>all</a>
+    {% for r in ["disagreement", "low_confidence", "appeal", "random"] %}
+    <a class="chip" href="/queue?status={{ status }}&reason={{ r }}"{% if r == reason %} aria-current="true"{% endif %}>{{ r | replace("_", " ") }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% set base = {"status": status} %}{% if reason %}{% set _ = base.update({"reason": reason}) %}{% endif %}
+<div class="toolbar">
+  {{ pager("/queue", pg, base, sizes) }}
+  <details class="menu"><summary class="btn alt">Download</summary>
+    <div class="menu-list">
+      <a href="/export/queue.csv?{{ base | urlencode }}">CSV (all {{ pg.total }}, this filter)</a>
+      <a href="/export/queue.jsonl?{{ base | urlencode }}">JSON Lines</a>
+      <a href="/export/queue.jsonl?{{ (base | dict_merge({"context": "true"})) | urlencode }}">JSON Lines + masked context</a>
+    </div>
+  </details>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Reference</th><th>Time</th><th>Route</th><th>Why</th><th class="num">T1 risk</th><th class="num">T2 p(malicious)</th><th>Action</th></tr></thead>
+<tbody>
+{% for i in items %}
+<tr>
+  <td><a class="ref" href="/items/{{ i.request_id }}">{{ i.request_id }}</a></td>
+  <td>{{ i.ts[:16] | replace("T", " ") }}</td><td><code>{{ i.route }}</code></td>
+  <td>{% for r in i.reasons %}<span class="tag">{{ r | replace("_", " ") }}</span>{% endfor %}</td>
+  <td class="num">{{ i.event.t1.risk }}</td>
+  <td class="num">{{ prob(i.event.t2.pMalicious if i.event.t2 else none) }}</td>
+  <td>{% if i.event.policy %}<span class="pill {{ i.event.policy.action }}">{{ i.event.policy.action }}</span>{% else %}-{% endif %}</td>
+</tr>
+{% else %}
+<tr><td colspan="7"><div class="empty"><strong>Nothing here</strong>No {{ status }} items{% if reason %} for this reason{% endif %}.</div></td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{{ pager("/queue", pg, base, sizes) }}
+{% endblock %}

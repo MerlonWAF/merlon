@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Development stack: Merlon in front of a toy app, plus Redis.
+# From the repository root:  docker compose up --build
+#   proxy:  http://localhost:8080
+#   admin:  http://localhost:9090/healthz, /readyz, /metrics
+# Set MERLON_PORT / MERLON_ADMIN_PORT to publish on other host ports.
+
+name: merlon
+
+services:
+  merlon:
+    build:
+      context: ..
+      dockerfile: deploy/merlon.Dockerfile
+    ports:
+      - "127.0.0.1:${MERLON_PORT:-8080}:8080"
+      - "127.0.0.1:${MERLON_ADMIN_PORT:-9090}:9090"
+    volumes:
+      - ../config/merlon.toml:/etc/merlon/merlon.toml:ro
+    environment:
+      MERLON_LOG: info
+    depends_on:
+      app:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/toyapp.Dockerfile
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  # Used from M1 (rate counters, escalation memory). Valkey (BSD-3-Clause) speaks the Redis
+  # protocol; Redis 8 is RSALv2/SSPLv1/AGPLv3, which we avoid (ADR 0016).
+  redis:
+    image: valkey/valkey:8.1-alpine
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

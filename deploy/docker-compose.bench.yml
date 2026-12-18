@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Latency benchmark stack: nginx as the upstream, Merlon in front, Redis, and `oha`.
+#   docker compose -f deploy/docker-compose.bench.yml up -d --build --wait
+#   docker compose -f deploy/docker-compose.bench.yml run --rm oha ...
+# See tests/bench/run.sh, which does the whole run and prints the overhead.
+name: merlon-bench
+
+services:
+  nginx:
+    image: nginx:1.28-alpine
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 2s
+      retries: 15
+  redis:
+    image: valkey/valkey:8.1-alpine
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      retries: 15
+  merlon:
+    build:
+      context: ..
+      dockerfile: deploy/merlon.Dockerfile
+    volumes:
+      - ./bench/merlon.toml:/etc/merlon/merlon.toml:ro
+    depends_on:
+      nginx: { condition: service_healthy }
+      redis: { condition: service_healthy }
+  oha:
+    image: ghcr.io/hatoo/oha:latest
+    profiles: ["tools"]
+    entrypoint: ["oha"]

@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# The review UI, applied on top of the base (same namespace). It is an add-on because it needs a
+# Secret first; see review.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: merlon
+resources:
+  - review.yaml

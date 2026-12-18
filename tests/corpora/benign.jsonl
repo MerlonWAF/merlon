@@ -1,0 +1,36 @@
+{"id": "b-01", "category": "benign", "method": "GET", "target": "/"}
+{"id": "b-02", "category": "benign", "method": "GET", "target": "/api/orders/42?expand=items&sort=-created"}
+{"id": "b-03", "category": "benign", "method": "GET", "target": "/search?q=red+running+shoes&page=2"}
+{"id": "b-04", "category": "benign", "method": "GET", "target": "/search?q=O%27Brien%20pizza"}
+{"id": "b-05", "category": "benign", "method": "GET", "target": "/search?q=select+a+seat+in+the+front+row"}
+{"id": "b-06", "category": "benign", "method": "GET", "target": "/products?category=books&price_min=10&price_max=50"}
+{"id": "b-07", "category": "benign", "method": "POST", "target": "/api/login", "body": "{\"username\":\"alice\",\"password\":\"correct horse battery staple\"}", "content_type": "application/json"}
+{"id": "b-08", "category": "benign", "method": "POST", "target": "/api/orders", "body": "{\"items\":[{\"sku\":\"A1\",\"qty\":2},{\"sku\":\"B7\",\"qty\":1}],\"note\":\"please leave at the door\"}", "content_type": "application/json"}
+{"id": "b-09", "category": "benign", "method": "PUT", "target": "/api/profile", "body": "{\"name\":\"Zo\u00eb M\u00fcller\",\"bio\":\"I love hiking & coffee <3\"}", "content_type": "application/json"}
+{"id": "b-10", "category": "benign", "method": "POST", "target": "/comment", "body": "text=Great+article%21+Thanks+for+sharing.&author=bob", "content_type": "application/x-www-form-urlencoded"}
+{"id": "b-11", "category": "benign", "method": "GET", "target": "/static/css/app.css"}
+{"id": "b-12", "category": "benign", "method": "GET", "target": "/static/js/bundle.min.js?v=20260101"}
+{"id": "b-13", "category": "benign", "method": "GET", "target": "/images/logo.png"}
+{"id": "b-14", "category": "benign", "method": "GET", "target": "/api/users/me"}
+{"id": "b-15", "category": "benign", "method": "GET", "target": "/docs/getting-started"}
+{"id": "b-16", "category": "benign", "method": "GET", "target": "/search?q=how+to+drop+shipping+works"}
+{"id": "b-17", "category": "benign", "method": "GET", "target": "/blog/2026/12/union-budget-analysis"}
+{"id": "b-18", "category": "benign", "method": "GET", "target": "/api/events?from=2026-01-01T00:00:00Z&to=2026-12-31T23:59:59Z"}
+{"id": "b-19", "category": "benign", "method": "GET", "target": "/search?q=C%2B%2B+tutorial"}
+{"id": "b-20", "category": "benign", "method": "POST", "target": "/contact", "body": "name=Jane+Doe&email=jane%40example.com&message=Hello%2C+I+have+a+question+about+my+order.", "content_type": "application/x-www-form-urlencoded"}
+{"id": "b-21", "category": "benign", "method": "GET", "target": "/api/report?format=csv&columns=id,name,total"}
+{"id": "b-22", "category": "benign", "method": "GET", "target": "/api/items?ids=1,2,3,4,5"}
+{"id": "b-23", "category": "benign", "method": "POST", "target": "/api/translate", "body": "{\"text\":\"The quick brown fox\",\"from\":\"en\",\"to\":\"fr\"}", "content_type": "application/json"}
+{"id": "b-24", "category": "benign", "method": "POST", "target": "/api/code", "body": "{\"snippet\":\"print('hello')\"}", "content_type": "application/json"}
+{"id": "b-25", "category": "benign", "method": "GET", "target": "/files/report-2026-q3.pdf"}
+{"id": "b-26", "category": "benign", "method": "GET", "target": "/search?q=%E6%9D%B1%E4%BA%AC%E3%81%AE%E5%A4%A9%E6%B0%97"}
+{"id": "b-27", "category": "benign", "method": "POST", "target": "/api/feedback", "body": "{\"rating\":5,\"comment\":\"Works as expected. 10/10 would buy again!\"}", "content_type": "application/json"}
+{"id": "b-28", "category": "benign", "method": "GET", "target": "/callback?code=4%2F0AbCdEfGhIjKlMnOp&state=xyz123"}
+{"id": "b-29", "category": "benign", "method": "GET", "target": "/login?next=%2Fdashboard"}
+{"id": "b-30", "category": "benign", "method": "POST", "target": "/api/upload", "body": "--B\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\nholiday\r\n--B\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.jpg\"\r\nContent-Type: image/jpeg\r\n\r\nJFIFDATA\r\n--B--\r\n", "content_type": "multipart/form-data; boundary=B"}
+{"id": "b-31", "category": "benign", "method": "POST", "target": "/api/xml", "body": "<?xml version=\"1.0\"?><order id=\"7\"><item sku=\"a\">2</item></order>", "content_type": "application/xml"}
+{"id": "b-32", "category": "benign", "method": "GET", "target": "/health"}
+{"id": "b-33", "category": "benign", "method": "GET", "target": "/api/v2/accounts/123/transactions?limit=50&cursor=eyJpZCI6MTIzfQ"}
+{"id": "b-34", "category": "benign", "method": "GET", "target": "/search?q=select"}
+{"id": "b-35", "category": "benign", "method": "GET", "target": "/wiki/Cross-site_scripting"}
+{"id": "b-36", "category": "benign", "method": "POST", "target": "/api/users", "body": "{\"email\":\"new.user+tag@example.com\",\"name\":\"New User\"}", "content_type": "application/json"}

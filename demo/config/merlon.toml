@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Merlon config for the customer demo (ADR 0031): the fake shop behind Merlon, with the
+# in-process ONNX model live and decisions enforced. Not a production example: see
+# config/merlon.toml for that. Every key is validated at load; unknown keys are rejected.
+
+# The demo starts enforcing so attacks are visibly stopped. The console flips this at runtime.
+mode = "enforce"
+
+[server]
+listen = "0.0.0.0:8080"
+admin_listen = "0.0.0.0:9090"
+threads = 2
+grace_period_secs = 2
+# The traffic generator (deploy/docker-compose.demo.yml): its simulated visitors' addresses come in
+# X-Forwarded-For.
+trusted_proxies = ["10.250.31.10"]
+
+[upstreams.shop]
+url = "http://shop:8080"
+
+[redis]
+url = "redis://redis:6379"
+
+[tier1]
+paranoia = 1
+clear_below = 20
+hot_above = 70
+crs_dir = "crs/rules"
+body_inspect_limit = 1048576
+sig_timeout_ms = 50
+sig_workers = 4
+
+[tier1.weights]
+version = "v1"
+crs_per_point = 6
+crs_cap = 60
+
+# Lower than production so a scripted credential-stuffing run trips the limits in seconds.
+[tier1.rate]
+soft_per_min = 60
+hard_per_min = 240
+
+[policy]
+profiles_dir = "config/profiles"
+policies_dir = "config/policies"
+allow_model_block = false
+retry_after_secs = 30
+watch_secs = 2
+workers = 2
+
+[policy.challenge]
+kind = "status"
+
+[events]
+sinks = ["stdout", "redis"]
+queue = 8192
+# The console's detailed view shows the masked model state (section 7 masking applies).
+include_context = true
+
+[judge]
+enabled = true
+shadow = false
+default_backend = "onnx"
+# On a laptop CPU one inference of the 1024-token model takes 130-200 ms, and the judge refuses
+# work it can't finish within the deadline plus a margin for slow runs. A GPU fits in 25 ms.
+deadline_ms = 1000
+max_tokens = 1024
+registry = "models/current"
+
+[judge.onnx]
+provider = "cpu"
+workers = 2
+queue = 64
+warmup = 3
+watch_secs = 15
+
+[judge.quota]
+global_per_min = 6000
+per_key_per_min = 600
+
+[routes."/login"]
+profile = "login"
+sensitive = true
+failure_mode = "challenge"
+
+[routes."/checkout"]
+profile = "default"
+sensitive = true
+failure_mode = "log"
+
+[routes."/admin/*"]
+profile = "admin"
+sensitive = true
+failure_mode = "challenge"

@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
+# Profile "login": Authentication endpoints.
+# `policy` names a decision table in config/policies/.
+policy = "default.json"

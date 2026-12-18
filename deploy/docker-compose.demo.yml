@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Overlay for the customer demo (ADR 0031): Merlon in front of a fake shop, with the ONNX model
+# live and decisions enforced. From the repository root:
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.demo.yml up -d --build --wait
+#   shop through Merlon:  http://localhost:8080
+#   shop stats:           http://localhost:8081/stats   (requests that reached the shop)
+#   normal traffic:       http://localhost:8082/stats   (false positives among legitimate visits)
+#
+# Measure the false-positive rate with a fixed number of visits (runs next to the continuous traffic,
+# from the same trusted address):
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.demo.yml \
+#     exec traffic python /app/traffic.py --visits 300
+#
+# Needs a model in models/current (see models/README.md), or set MERLON_MODEL_DIR to one.
+services:
+  shop:
+    build:
+      context: ..
+      dockerfile: deploy/shop.Dockerfile
+    ports:
+      - "127.0.0.1:${SHOP_STATS_PORT:-8081}:8081"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  # Simulated shoppers. Each has its own made-up address in X-Forwarded-For, which Merlon trusts
+  # only from this container's fixed address (server.trusted_proxies in demo/config/merlon.toml).
+  traffic:
+    build:
+      context: ..
+      dockerfile: deploy/traffic.Dockerfile
+    command: ["--rate", "${DEMO_TRAFFIC_RATE:-20}"]
+    ports:
+      - "127.0.0.1:${DEMO_TRAFFIC_PORT:-8082}:8082"
+    networks:
+      default:
+        ipv4_address: 10.250.31.10
+    depends_on:
+      merlon:
+        condition: service_started
+
+  merlon:
+    volumes:
+      - ../demo/config/merlon.toml:/etc/merlon/merlon.toml:ro
+      - ${MERLON_MODEL_DIR:-../models/current}:/opt/merlon/models/current:ro
+    depends_on:
+      shop:
+        condition: service_healthy
+
+# A fixed subnet so the traffic generator has a known address to trust.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.250.31.0/24

@@ -1,0 +1,68 @@
+{
+  "request_id": "r",
+  "method": "POST",
+  "route_template": "/api/login",
+  "path_norm": "/api/login",
+  "query_norm": {
+    "redirect": "/home",
+    "tags": [
+      "a",
+      "b"
+    ]
+  },
+  "body_norm": {
+    "username": "admin'--",
+    "password": "<secret len=8 class=mixed>",
+    "remember": true,
+    "n": "3",
+    "nothing": null,
+    "nested": {
+      "z": [
+        "1",
+        {
+          "y": "é中"
+        }
+      ],
+      "a": "x"
+    }
+  },
+  "headers": {
+    "content-type": "application/json",
+    "host": "shop.example",
+    "user-agent": "curl/8"
+  },
+  "ip": "203.0.113.9",
+  "asn": 64500,
+  "asn_type": "cloud",
+  "country": "AU",
+  "session": {
+    "authenticated": true,
+    "user_id_hash": null,
+    "role": "user",
+    "age_sec": 120
+  },
+  "rate": {
+    "ip_per_min": 61,
+    "user_per_min": 3,
+    "route_per_min": 400,
+    "failed_auth_15m": 9
+  },
+  "crs": {
+    "anomaly_score": 10,
+    "matched_rule_ids": [
+      942100,
+      942260
+    ]
+  },
+  "reputation": {
+    "ip_list_hit": true,
+    "tor_exit": false,
+    "prior_blocks_24h": 2
+  },
+  "flags": {
+    "decode_passes": 2,
+    "null_bytes": true,
+    "control_chars": false,
+    "oversize": true
+  }
+}

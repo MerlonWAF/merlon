@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: Apache-2.0
+# The judge service. Things to set before applying:
+#
+# Image. `merlon-judge` (deploy/judge.Dockerfile) carries only the `stub` backend, for drills.
+# A model backend needs an image with its packages and checkpoints baked in at build time
+# (python/models/README.md); set `image` and the `--backend`/`--model` args below to match. The
+# release workflow doesn't publish the judge image yet: build it and push it to your registry,
+# then set the image name.
+#
+# Proxy. Point the proxy at this Service and choose which profiles use it, in merlon.toml:
+#   [judge.remote]
+#   url = "http://merlon-judge:8000"
+# and `backend = "remote"` in those profiles (or `judge.default_backend = "remote"`).
+#
+# Network. The NetworkPolicy lets only the proxy pods reach port 8000 and blocks all egress:
+# the service makes no outbound calls at run time (no model downloads, no telemetry), and
+# request content never leaves the cluster. It needs a CNI that enforces NetworkPolicy.
+#
+# mTLS (optional). Create a Secret with the server certificate, key and the CA that signs the
+# proxy's client certificate (values are yours; never commit them):
+#   kubectl -n merlon create secret generic merlon-judge-tls \
+#     --from-file=tls.crt=server.pem --from-file=tls.key=server-key.pem --from-file=ca.crt=ca.pem
+# then add `--certfile /tls/tls.crt --keyfile /tls/tls.key --client-ca /tls/ca.crt` to the args,
+# mount the Secret at /tls, switch the probes to `scheme: HTTPS` (or a tcpSocket probe), and set
+# `url = "https://merlon-judge:8000"`, `ca` and `client_identity` under [judge.remote].
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: merlon-judge
+  labels: {app.kubernetes.io/name: merlon-judge, app.kubernetes.io/part-of: merlon}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: merlon-judge}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: merlon-judge, app.kubernetes.io/part-of: merlon}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10002
+        runAsGroup: 10002
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: judge
+          image: merlon-judge:0.0.1
+          command: [/app/.venv/bin/python, -m, merlon_judge_service]
+          args: [--backend, stub, --host, 0.0.0.0, --port, "8000", --max-concurrency, "4"]
+          ports: [{name: http, containerPort: 8000}]
+          env:
+            # Belt and braces with the NetworkPolicy: model libraries never try the network.
+            - {name: HF_HUB_OFFLINE, value: "1"}
+            - {name: TRANSFORMERS_OFFLINE, value: "1"}
+            - {name: HF_HUB_DISABLE_TELEMETRY, value: "1"}
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5, failureThreshold: 3}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10, failureThreshold: 6}
+          # Real backends load a model first; give them up to 10 minutes.
+          startupProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5, failureThreshold: 120}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: merlon-judge
+  labels: {app.kubernetes.io/name: merlon-judge, app.kubernetes.io/part-of: merlon}
+spec:
+  selector: {app.kubernetes.io/name: merlon-judge}
+  ports: [{name: http, port: 8000, targetPort: http}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: merlon-judge
+  labels: {app.kubernetes.io/name: merlon-judge, app.kubernetes.io/part-of: merlon}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: merlon-judge}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: merlon}
+      ports: [{protocol: TCP, port: 8000}]
+  egress: []

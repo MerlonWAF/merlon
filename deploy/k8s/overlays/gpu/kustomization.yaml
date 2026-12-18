@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# GPU proxy: one NVIDIA GPU per replica. Needs the NVIDIA device plugin and container toolkit on
+# the nodes. Set the image to where your registry publishes it (see the release workflow).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: merlon
+    newName: ghcr.io/merlonwaf/merlon-gpu
+    newTag: latest
+patches:
+  - target: {kind: Deployment, name: merlon}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/resources/limits/nvidia.com~1gpu
+        value: 1
+      - op: add
+        path: /spec/template/spec/tolerations
+        value:
+          - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}

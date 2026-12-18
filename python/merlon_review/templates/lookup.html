@@ -1,0 +1,29 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "base.html" %}
+{% block title %}Reference lookup{% endblock %}
+{% block body %}
+<h1>False-positive lookup</h1>
+<p class="sub">Paste the reference ID from a blocked user's error page to find the client and route, then allow them temporarily.</p>
+<div class="card">
+<form method="post" action="/lookup" class="row">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label class="field" style="margin:0;flex:1;min-width:16rem"><span>Reference ID</span><input name="reference" required maxlength="128" value="{{ ref or '' }}" autofocus></label>
+  <button class="btn">Look up</button>
+</form>
+</div>
+{% if checked %}
+<div class="card">
+  {% if redis_missing %}<p class="err">Redis is not configured, so reference IDs cannot be resolved.</p>
+  {% elif found %}
+  <h2>Reference <code>{{ ref }}</code></h2>
+  <p>Client <code>{{ found.ip }}</code> on route <code>{{ found.route }}</code>.
+  {% if queued %}<a href="/items/{{ ref }}">Open the decision</a> (marked as an appeal).{% endif %}</p>
+  <form method="post" action="/allowlist/add" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="reference" value="{{ ref }}">
+    <label class="field" style="margin:0"><span>Allow for (minutes)</span><input type="number" name="minutes" value="60" min="1" max="10080"></label>
+    <button class="btn">Add to allowlist</button>
+  </form>
+  {% else %}<p class="note">No record of that reference ID. It may have expired.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}
