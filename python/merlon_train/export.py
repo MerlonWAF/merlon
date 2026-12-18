@@ -143,7 +143,6 @@ def write_card(a, out: Path, version: str, heads: dict, train_rows, val_rows) ->
         },
         "architecture": "encoder + mean pool + heads (malicious logit, category 9, severity 5)",
         "licence": licence.checked(getattr(a, "licence", None)),  # base_model keeps its own licence
-        "training_data_terms": "research-only until resolved (CSIC 2010 terms; ADR 0016)",
         "inputs": ["input_ids", "attention_mask"],
         "outputs": OUTPUTS,
         "categories": CATEGORIES,  # output order of the category head

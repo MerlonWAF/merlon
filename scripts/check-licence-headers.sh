@@ -5,13 +5,14 @@
 #   - no tracked file carries a `SPDX-License-Identifier: LicenseRef-Proprietary` line
 #     (proprietary code lives outside this repository);
 #   - every tracked source file has `SPDX-License-Identifier: Apache-2.0`.
-# Exempt: vendored third-party files (they keep their own licence, e.g. vendor/pingora-proxy is
+# Exempt: the export rules (export/, private; they name the proprietary marker they search for),
+# vendored third-party files (they keep their own licence, e.g. vendor/pingora-proxy is
 # Apache-2.0 with Cloudflare's headers) and generated lock files.
 
 set -eu
 cd "$(dirname "$0")/.."
 
-EXEMPT='^python/merlon_review/static/htmx\.min\.js$|^vendor/pingora-proxy/|(^|/)(Cargo\.lock|uv\.lock)$|^scripts/check-licence-headers\.sh$'
+EXEMPT='^python/merlon_review/static/htmx\.min\.js$|^vendor/pingora-proxy/|(^|/)(Cargo\.lock|uv\.lock)$|^scripts/check-licence-headers\.sh$|^export/'
 fail=0
 
 for f in $(git ls-files | grep -E -v "$EXEMPT"); do

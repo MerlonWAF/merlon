@@ -8,9 +8,10 @@ Model files are not committed: this directory is gitignored except for this READ
 
 ```
 models/
-  m4-v1/            fp32 export (reference; the Rust parity test uses it)
-  m4-v1-fp16/       the released model: fp16 conversion of m4-v1
-  current -> m4-v1-fp16
+  m4-v1/            first fp32 export (the Rust parity test's default, parity-m4-v1.json)
+  m17-1024/         fp32 export of the released model (golden file parity-m17-1024.json)
+  m17-1024-fp16/    the released model: fp16 conversion of m17-1024
+  current -> m17-1024-fp16
 ```
 
 Each version holds `model.onnx`, `tokenizer.json`, `calibration.json` and `card.json` (which now also lists the `categories` order and `max_len` the runtime needs). `judge.registry` (default `models/current`) points at the active one. To deploy a new version, copy it next to the others and flip the symlink atomically:
