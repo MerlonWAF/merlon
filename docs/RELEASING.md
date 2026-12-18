@@ -46,14 +46,9 @@ one swapped on the release page. The private key never goes near the repository 
    `deploy/k8s/addons/model-pull/model-signing.pub`.
 2. Keep the private key offline (a password manager or an encrypted drive), with a backup.
    Anyone holding it and its passphrase can publish models the pull Job will trust.
-3. Commit `model-signing.pub`, and turn on signature checks in the pull add-on:
-   - `kustomization.yaml`: add `model-signing.pub` under `files`;
-   - `job.yaml`: replace `- --allow-unsigned` with `- --public-key` and
-     `- /scripts/model-signing.pub`, and add `{key: model-signing.pub, path: model-signing.pub}`
-     to the `scripts` volume items.
-
-   Run `make k8s-check`. From then on the Job refuses a release whose `SHA256SUMS.sig` doesn't
-   verify.
+3. Commit `model-signing.pub`. The pull add-on already mounts it and runs with `--public-key`
+   (done 2026-12-18 for the current key), so the Job refuses a release whose `SHA256SUMS.sig`
+   doesn't verify. Run `make k8s-check` after any change to the add-on.
 
 ## Publishing a model
 

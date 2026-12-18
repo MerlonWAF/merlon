@@ -26,10 +26,10 @@ To fetch a published version instead of copying it, run the pull script. It chec
 
 ```sh
 python3 deploy/k8s/addons/model-pull/fetch-model.py \
-    --url https://github.com/ORG/REPO/releases/download/TAG/ --dest models \
+    --url https://github.com/MerlonWAF/merlon/releases/download/TAG/ --dest models \
     --public-key deploy/k8s/addons/model-pull/model-signing.pub
 ```
 
-Until the signing key exists, use `--allow-unsigned` instead of `--public-key`. Publishing a model to a release is described in `docs/RELEASING.md`.
+`model-signing.pub` is the Community model key; a release it doesn't verify is refused. Publishing a model to a release is described in `docs/RELEASING.md`.
 
 In Kubernetes the `deploy/k8s/addons/model-pull` Job runs the same script against the `merlon-models` volume.

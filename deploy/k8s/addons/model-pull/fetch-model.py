@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Fetch a Merlon model version into a model registry directory and make it current.
 
-    python3 fetch-model.py --url https://github.com/ORG/REPO/releases/download/TAG/ --dest /models
+    python3 fetch-model.py --dest /models \
+        --url https://github.com/MerlonWAF/merlon/releases/download/TAG/
 
 The release must carry ``model.onnx``, ``tokenizer.json``, ``calibration.json``, ``card.json``,
 a ``SHA256SUMS`` file (``sha256sum`` format) listing them, and ``SHA256SUMS.sig``, an Ed25519

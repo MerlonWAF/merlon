@@ -34,11 +34,11 @@ spec:
             - /models
             - --sums-sha256
             - $(MERLON_MODEL_SUMS_SHA256)
-            # No model signing key exists yet, so signatures are not checked. Once
-            # model-signing.pub is committed (docs/RELEASING.md, "Model signing key"), replace
-            # this line with `- --public-key` and `- /scripts/model-signing.pub`, and add the key
-            # to the `scripts` volume items and to kustomization.yaml.
-            - --allow-unsigned
+            # Every release must carry SHA256SUMS.sig signed by the Community model key
+            # (docs/RELEASING.md, "Model signing key"); an unsigned or wrongly signed release is
+            # refused before anything is written to the volume.
+            - --public-key
+            - /scripts/model-signing.pub
           env:
             - name: MERLON_MODEL_URL
               valueFrom: {configMapKeyRef: {name: merlon-model-pull, key: url}}
@@ -59,6 +59,10 @@ spec:
         - name: models
           persistentVolumeClaim: {claimName: merlon-models}
         - name: scripts
-          configMap: {name: merlon-model-pull, items: [{key: fetch-model.py, path: fetch-model.py}]}
+          configMap:
+            name: merlon-model-pull
+            items:
+              - {key: fetch-model.py, path: fetch-model.py}
+              - {key: model-signing.pub, path: model-signing.pub}
         - name: tmp
           emptyDir: {}
